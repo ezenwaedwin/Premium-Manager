@@ -1,0 +1,199 @@
+# Decentralized Insurance Protocol
+
+A comprehensive blockchain-based insurance system built on the Stacks blockchain using Clarity smart contracts. This protocol enables trustless insurance policy creation, premium payments, claim submissions, and automated claim processing.
+
+## Overview
+
+This smart contract implements a fully decentralized insurance platform where users can create insurance policies, pay premiums, submit claims, and have those claims adjudicated by protocol administrators. All transactions and state changes are recorded immutably on the blockchain.
+
+## Key Features
+
+- **Policy Management**: Create, track, and cancel insurance policies
+- **Premium Payments**: Process and record periodic premium payments
+- **Claims Processing**: Submit and adjudicate insurance claims
+- **Treasury Management**: Automated fund management with admin controls
+- **Transparent Tracking**: Complete audit trail of all policies, payments, and claims
+
+## Core Functionality
+
+### 1. Policy Creation
+
+Users can create insurance policies by specifying:
+- Coverage limit amount (maximum payout)
+- Required premium payment amount
+- Policy duration (in blockchain blocks)
+
+```clarity
+(create-new-insurance-policy coverage-limit premium-amount duration-blocks)
+```
+
+### 2. Premium Payment Processing
+
+Policyholders can make premium payments to keep their policies active:
+
+```clarity
+(process-premium-payment policy-id payment-amount-stx)
+```
+
+Features:
+- Validates payment meets minimum premium requirement
+- Records payment in ledger for audit trail
+- Updates policy's cumulative premium collection
+- Transfers STX to protocol treasury
+
+### 3. Claim Submission
+
+Policyholders can submit claims against their active policies:
+
+```clarity
+(submit-insurance-claim policy-id payout-amount description)
+```
+
+Requirements:
+- Policy must be active and not expired
+- Claim amount must not exceed coverage limit
+- Only policyholder can submit claims
+- Description limited to 500 ASCII characters
+
+### 4. Claim Adjudication
+
+Protocol administrators can approve or reject pending claims:
+
+```clarity
+(adjudicate-claim claim-id approve-bool)
+```
+
+Approved claims:
+- Automatically transfer funds to claimant
+- Deduct from protocol treasury
+- Update claim status to paid
+
+Rejected claims:
+- Update status with rejection reason
+- No funds transferred
+
+### 5. Policy Cancellation
+
+Policyholders can cancel their active policies:
+
+```clarity
+(cancel-existing-policy policy-id)
+```
+
+## Policy Lifecycle
+
+1. **Active** (`STATUS-POLICY-ACTIVE` = 1): Policy is active and accepting premiums
+2. **Expired** (`STATUS-POLICY-EXPIRED` = 2): Policy duration has ended
+3. **Cancelled** (`STATUS-POLICY-CANCELLED` = 3): Policy terminated by holder
+
+## Claim Processing States
+
+1. **Pending** (`STATUS-CLAIM-PENDING` = 1): Awaiting admin review
+2. **Approved** (`STATUS-CLAIM-APPROVED` = 2): Approved but not yet paid
+3. **Rejected** (`STATUS-CLAIM-REJECTED` = 3): Claim denied
+4. **Paid Out** (`STATUS-CLAIM-PAID-OUT` = 4): Funds transferred to claimant
+
+## Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| 100 | ERR-UNAUTHORIZED-OPERATION | Caller lacks required permissions |
+| 101 | ERR-POLICY-DOES-NOT-EXIST | Policy ID not found |
+| 102 | ERR-POLICY-HAS-EXPIRED | Policy duration ended |
+| 103 | ERR-POLICY-ALREADY-TERMINATED | Policy already cancelled |
+| 104 | ERR-PREMIUM-PAYMENT-TOO-LOW | Payment below minimum |
+| 105 | ERR-CLAIM-DOES-NOT-EXIST | Claim ID not found |
+| 106 | ERR-CLAIM-ALREADY-FINALIZED | Claim already processed |
+| 107 | ERR-COVERAGE-AMOUNT-INVALID | Invalid coverage amount |
+| 108 | ERR-PREMIUM-AMOUNT-INVALID | Invalid premium amount |
+| 109 | ERR-POLICY-ID-CONFLICT | Policy ID already exists |
+| 110 | ERR-INSUFFICIENT-PROTOCOL-BALANCE | Treasury lacks funds |
+| 111 | ERR-CLAIM-AMOUNT-INVALID | Invalid claim amount |
+| 112 | ERR-POLICY-NOT-ACTIVE | Policy not active |
+
+## Read-Only Functions
+
+### Policy Queries
+- `fetch-policy-complete-details`: Get full policy information
+- `fetch-policyholder-address`: Get policy owner's address
+- `check-if-policy-is-active`: Verify policy active status
+- `fetch-policy-summary`: Get policy overview with calculated fields
+
+### Claim Queries
+- `fetch-claim-complete-details`: Get full claim information
+
+### Payment Queries
+- `fetch-premium-payment-record`: Get specific payment details
+- `fetch-policy-payment-statistics`: Get payment count for policy
+
+### Protocol Status
+- `fetch-protocol-financial-overview`: Get treasury balance and statistics
+
+## Data Structures
+
+### Policy Registry
+Stores complete policy information including:
+- Policyholder principal address
+- Coverage and premium amounts
+- Activation and expiration blocks
+- Lifecycle status
+- Total premiums collected
+
+### Claim Registry
+Tracks all insurance claims with:
+- Associated policy ID
+- Claimant information
+- Requested payout amount
+- Claim description
+- Processing status and timestamps
+
+### Premium Payment Ledger
+Records individual premium payments:
+- Payment amount and timestamp
+- Payer address
+- Block height recorded
+
+## Security Considerations
+
+1. **Authorization**: Only administrators can adjudicate claims and withdraw funds
+2. **Validation**: All inputs sanitized and validated before processing
+3. **Balance Checks**: Treasury balance verified before claim payouts
+4. **Immutability**: All records permanently stored on blockchain
+5. **Access Control**: Policies and claims tied to specific principals
+
+## Administrative Functions
+
+### Treasury Withdrawal
+Administrators can withdraw funds from the protocol treasury:
+
+```clarity
+(withdraw-from-treasury amount-stx)
+```
+
+This emergency function allows protocol maintenance and fund management.
+
+## Usage Example
+
+```clarity
+;; 1. Create a policy (1000 STX coverage, 10 STX premium, 1000 blocks duration)
+(create-new-insurance-policy u1000 u10 u1000)
+
+;; 2. Make premium payment
+(process-premium-payment u1 u10)
+
+;; 3. Submit a claim
+(submit-insurance-claim u1 u500 "Property damage from storm")
+
+;; 4. Admin adjudicates claim (approve)
+(adjudicate-claim u1 true)
+
+;; 5. Check policy summary
+(fetch-policy-summary u1)
+```
+
+## Technical Details
+
+- **Language**: Clarity (Stacks blockchain)
+- **Block-based**: All durations measured in blockchain blocks
+- **STX Payments**: Native STX token for all transactions
+- **Immutable Records**: All data permanently recorded on-chain
